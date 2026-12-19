@@ -38,8 +38,18 @@ jobs:
 
       - name: Setup Capacitor Android
         run: |
+          if [ ! -f package.json ]; then
+            printf '{"name":"my-app","version":"1.0.0"}\n' > package.json
+          fi
+          cat <<'EOF' > capacitor.config.json
+          {
+            "appId": "com.example.myapp",
+            "appName": "MyApp",
+            "webDir": "www"
+          }
+          EOF
           npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap add android --force || npx cap add android
+          npx cap add android
           npx cap sync android
 
       - name: Build Debug APK
