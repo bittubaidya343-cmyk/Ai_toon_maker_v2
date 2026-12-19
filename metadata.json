@@ -1,0 +1,6 @@
+{
+  "name": "ToonMaker AI Studio",
+  "description": "AI-powered 2D animation studio with prompt-to-animation, character design, rigging, frame-by-frame drawing, lip sync, storyboarding, and timeline editing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

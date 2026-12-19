@@ -1,0 +1,224 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isOptionalString(data, 'description', 600) &&
+        data.aspectRatio in ['16:9', '9:16', '1:1', '4:3'] &&
+        data.resolution in ['720p', '1080p', '4K'] &&
+        data.fps is int && data.fps >= 6 && data.fps <= 60 &&
+        data.style is string && data.style.size() >= 1 && data.style.size() <= 60 &&
+        data.language in ['English', 'Bengali', 'Hindi'] &&
+        (data.durationSec is int || data.durationSec is float) && data.durationSec >= 1 && data.durationSec <= 600 &&
+        isOptionalString(data, 'negativePrompt', 400) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCharacter(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.projectId is string && isValidId(data.projectId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.prompt is string && data.prompt.size() <= 1000 &&
+        data.style is string && data.style.size() <= 60 &&
+        isOptionalString(data, 'language', 30) &&
+        isOptionalString(data, 'appearanceNotes', 2000) &&
+        (!( 'expressions' in data ) || (data.expressions is list && data.expressions.size() <= 20 && (data.expressions.size() == 0 || data.expressions[0] is string))) &&
+        (!( 'views' in data ) || (data.views is list && data.views.size() <= 10 && (data.views.size() == 0 || data.views[0] is string))) &&
+        (!( 'bodyParts' in data ) || (data.bodyParts is list && data.bodyParts.size() <= 30 && (data.bodyParts.size() == 0 || data.bodyParts[0] is string))) &&
+        isOptionalString(data, 'rigBonesJson', 20000) &&
+        isOptionalString(data, 'localImagePath', 500) &&
+        isOptionalString(data, 'colorHex', 16) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidScene(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.projectId is string && isValidId(data.projectId) &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 500 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.prompt is string && data.prompt.size() <= 1500 &&
+        isOptionalString(data, 'dialogue', 2000) &&
+        isOptionalString(data, 'cameraDirection', 500) &&
+        isOptionalString(data, 'characterAction', 500) &&
+        isOptionalString(data, 'actionPreset', 60) &&
+        (data.durationSec is int || data.durationSec is float) && data.durationSec >= 0.5 && data.durationSec <= 120 &&
+        isOptionalString(data, 'transition', 40) &&
+        isOptionalString(data, 'blendMode', 30) &&
+        (!( 'parallaxDepth' in data ) || ((data.parallaxDepth is int || data.parallaxDepth is float) && data.parallaxDepth >= 0 && data.parallaxDepth <= 2)) &&
+        isOptionalString(data, 'filterPreset', 40) &&
+        isOptionalString(data, 'localImagePath', 500) &&
+        isOptionalString(data, 'keyframesJson', 25000) &&
+        isOptionalString(data, 'visemesJson', 20000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFrame(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.projectId is string && isValidId(data.projectId) &&
+        data.frameIndex is int && data.frameIndex >= 0 && data.frameIndex <= 1000 &&
+        data.strokesJson is string && data.strokesJson.size() <= 60000 &&
+        isOptionalString(data, 'layerMetaJson', 5000) &&
+        data.keyframe is bool &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClip(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.projectId is string && isValidId(data.projectId) &&
+        data.trackType in ['CHARACTER', 'BACKGROUND', 'FOREGROUND', 'DIALOGUE', 'MUSIC', 'SFX', 'EFFECTS', 'CAMERA'] &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 100 &&
+        (data.startSec is int || data.startSec is float) && data.startSec >= 0 && data.startSec <= 600 &&
+        (data.durationSec is int || data.durationSec is float) && data.durationSec >= 0.1 && data.durationSec <= 300 &&
+        data.locked is bool &&
+        data.muted is bool &&
+        (data.volume is int || data.volume is float) && data.volume >= 0 && data.volume <= 2 &&
+        isOptionalString(data, 'colorHex', 16) &&
+        isOptionalString(data, 'localAudioPath', 500) &&
+        isOptionalString(data, 'transcript', 2000) &&
+        isOptionalString(data, 'voiceLanguage', 30) &&
+        isOptionalString(data, 'effectPreset', 60) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProvider(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.category in ['TEXT', 'IMAGE', 'VIDEO', 'SPEECH', 'AUDIO'] &&
+        data.providerName is string && data.providerName.size() >= 1 && data.providerName.size() <= 80 &&
+        isOptionalString(data, 'endpointUrl', 300) &&
+        isOptionalString(data, 'modelName', 100) &&
+        data.status in ['CONNECTED', 'NOT_CONFIGURED', 'ERROR', 'REQUIRES_KEY'] &&
+        isOptionalString(data, 'lastCheckedNote', 300) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow create: if isOwner(userId) && isValidId(projectId) &&
+        incoming().keys().hasAll(['userId', 'title', 'aspectRatio', 'resolution', 'fps', 'style', 'language', 'durationSec', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'description', 'aspectRatio', 'resolution', 'fps', 'style', 'language', 'durationSec', 'negativePrompt', 'createdAt', 'updatedAt']) &&
+        isValidProject(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(projectId) &&
+        isValidProject(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'aspectRatio', 'resolution', 'fps', 'style', 'language', 'durationSec', 'negativePrompt', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/characters/{characterId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(characterId);
+      allow create: if isOwner(userId) && isValidId(characterId) &&
+        incoming().keys().hasAll(['userId', 'projectId', 'name', 'prompt', 'style', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'projectId', 'name', 'prompt', 'style', 'language', 'appearanceNotes', 'expressions', 'views', 'bodyParts', 'rigBonesJson', 'localImagePath', 'colorHex', 'createdAt', 'updatedAt']) &&
+        isValidCharacter(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(characterId) &&
+        isValidCharacter(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().projectId == existing().projectId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'prompt', 'style', 'language', 'appearanceNotes', 'expressions', 'views', 'bodyParts', 'rigBonesJson', 'localImagePath', 'colorHex', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(characterId);
+    }
+
+    match /users/{userId}/scenes/{sceneId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(sceneId);
+      allow create: if isOwner(userId) && isValidId(sceneId) &&
+        incoming().keys().hasAll(['userId', 'projectId', 'orderIndex', 'title', 'prompt', 'durationSec', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'projectId', 'orderIndex', 'title', 'prompt', 'dialogue', 'cameraDirection', 'characterAction', 'actionPreset', 'durationSec', 'transition', 'blendMode', 'parallaxDepth', 'filterPreset', 'localImagePath', 'keyframesJson', 'visemesJson', 'createdAt', 'updatedAt']) &&
+        isValidScene(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(sceneId) &&
+        isValidScene(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().projectId == existing().projectId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'title', 'prompt', 'dialogue', 'cameraDirection', 'characterAction', 'actionPreset', 'durationSec', 'transition', 'blendMode', 'parallaxDepth', 'filterPreset', 'localImagePath', 'keyframesJson', 'visemesJson', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(sceneId);
+    }
+
+    match /users/{userId}/frames/{frameId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(frameId);
+      allow create: if isOwner(userId) && isValidId(frameId) &&
+        incoming().keys().hasAll(['userId', 'projectId', 'frameIndex', 'strokesJson', 'keyframe', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'projectId', 'frameIndex', 'strokesJson', 'layerMetaJson', 'keyframe', 'updatedAt']) &&
+        isValidFrame(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(frameId) &&
+        isValidFrame(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().projectId == existing().projectId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['frameIndex', 'strokesJson', 'layerMetaJson', 'keyframe', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(frameId);
+    }
+
+    match /users/{userId}/clips/{clipId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(clipId);
+      allow create: if isOwner(userId) && isValidId(clipId) &&
+        incoming().keys().hasAll(['userId', 'projectId', 'trackType', 'label', 'startSec', 'durationSec', 'locked', 'muted', 'volume', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'projectId', 'trackType', 'label', 'startSec', 'durationSec', 'locked', 'muted', 'volume', 'colorHex', 'localAudioPath', 'transcript', 'voiceLanguage', 'effectPreset', 'createdAt', 'updatedAt']) &&
+        isValidClip(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(clipId) &&
+        isValidClip(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().projectId == existing().projectId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['trackType', 'label', 'startSec', 'durationSec', 'locked', 'muted', 'volume', 'colorHex', 'localAudioPath', 'transcript', 'voiceLanguage', 'effectPreset', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(clipId);
+    }
+
+    match /users/{userId}/providers/{providerId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(providerId);
+      allow create: if isOwner(userId) && isValidId(providerId) &&
+        incoming().keys().hasAll(['userId', 'category', 'providerName', 'status', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'category', 'providerName', 'endpointUrl', 'modelName', 'status', 'lastCheckedNote', 'updatedAt']) &&
+        isValidProvider(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(providerId) &&
+        isValidProvider(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['category', 'providerName', 'endpointUrl', 'modelName', 'status', 'lastCheckedNote', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(providerId);
+    }
+  }
+}

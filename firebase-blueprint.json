@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "A user's 2D animation project metadata and global studio settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Project title (1..120 chars)" },
+        "description": { "type": "string", "description": "Optional project synopsis" },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1", "4:3"] },
+        "resolution": { "type": "string", "enum": ["720p", "1080p", "4K"] },
+        "fps": { "type": "integer", "description": "Frames per second (6..60)" },
+        "style": { "type": "string", "description": "Default visual style" },
+        "language": { "type": "string", "enum": ["English", "Bengali", "Hindi"] },
+        "durationSec": { "type": "number", "description": "Total target duration in seconds" },
+        "negativePrompt": { "type": "string", "description": "Default negative prompt" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "title", "aspectRatio", "resolution", "fps", "style", "language", "durationSec", "createdAt", "updatedAt"]
+    },
+    "StudioCharacter": {
+      "title": "StudioCharacter",
+      "description": "An original 2D character asset with turnaround specs, expressions, and skeletal rig JSON",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "name": { "type": "string" },
+        "prompt": { "type": "string" },
+        "style": { "type": "string" },
+        "language": { "type": "string" },
+        "appearanceNotes": { "type": "string" },
+        "expressions": { "type": "array" },
+        "views": { "type": "array" },
+        "bodyParts": { "type": "array" },
+        "rigBonesJson": { "type": "string" },
+        "localImagePath": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "name", "prompt", "style", "createdAt", "updatedAt"]
+    },
+    "StudioScene": {
+      "title": "StudioScene",
+      "description": "A storyboarded or animated scene with camera, dialogue, keyframes, and visemes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "title": { "type": "string" },
+        "prompt": { "type": "string" },
+        "dialogue": { "type": "string" },
+        "cameraDirection": { "type": "string" },
+        "characterAction": { "type": "string" },
+        "actionPreset": { "type": "string" },
+        "durationSec": { "type": "number" },
+        "transition": { "type": "string" },
+        "blendMode": { "type": "string" },
+        "parallaxDepth": { "type": "number" },
+        "filterPreset": { "type": "string" },
+        "localImagePath": { "type": "string" },
+        "keyframesJson": { "type": "string" },
+        "visemesJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "orderIndex", "title", "prompt", "durationSec", "createdAt", "updatedAt"]
+    },
+    "DrawingFrame": {
+      "title": "DrawingFrame",
+      "description": "A single frame-by-frame cel drawing with vector strokes and layer metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "frameIndex": { "type": "integer" },
+        "strokesJson": { "type": "string" },
+        "layerMetaJson": { "type": "string" },
+        "keyframe": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "frameIndex", "strokesJson", "keyframe", "updatedAt"]
+    },
+    "TimelineClip": {
+      "title": "TimelineClip",
+      "description": "A multi-track timeline or audio clip synced across Timeline and Audio Studios",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "trackType": { "type": "string", "enum": ["CHARACTER", "BACKGROUND", "FOREGROUND", "DIALOGUE", "MUSIC", "SFX", "EFFECTS", "CAMERA"] },
+        "label": { "type": "string" },
+        "startSec": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "locked": { "type": "boolean" },
+        "muted": { "type": "boolean" },
+        "volume": { "type": "number" },
+        "colorHex": { "type": "string" },
+        "localAudioPath": { "type": "string" },
+        "transcript": { "type": "string" },
+        "voiceLanguage": { "type": "string" },
+        "effectPreset": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "trackType", "label", "startSec", "durationSec", "locked", "muted", "volume", "createdAt", "updatedAt"]
+    },
+    "ProviderConnection": {
+      "title": "ProviderConnection",
+      "description": "Non-secret metadata for configurable external AI providers (keys never stored in Firestore)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO", "SPEECH", "AUDIO"] },
+        "providerName": { "type": "string" },
+        "endpointUrl": { "type": "string" },
+        "modelName": { "type": "string" },
+        "status": { "type": "string", "enum": ["CONNECTED", "NOT_CONFIGURED", "ERROR", "REQUIRES_KEY"] },
+        "lastCheckedNote": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "providerName", "status", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProject" },
+      "description": "User-owned animation projects"
+    },
+    "/users/{userId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/StudioCharacter" },
+      "description": "User-owned characters and skeletal rigs"
+    },
+    "/users/{userId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/StudioScene" },
+      "description": "User-owned storyboard scenes, keyframes, and visemes"
+    },
+    "/users/{userId}/frames/{frameId}": {
+      "schema": { "$ref": "#/entities/DrawingFrame" },
+      "description": "User-owned frame-by-frame cel drawings"
+    },
+    "/users/{userId}/clips/{clipId}": {
+      "schema": { "$ref": "#/entities/TimelineClip" },
+      "description": "User-owned timeline and audio studio clips"
+    },
+    "/users/{userId}/providers/{providerId}": {
+      "schema": { "$ref": "#/entities/ProviderConnection" },
+      "description": "User-owned external provider configuration metadata (no secret API keys)"
+    }
+  }
+}
